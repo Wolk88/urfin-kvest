@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Чтобы при сохранении на домашний экран открывалось как приложение -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2e7d4f">
+<title>Урфин Джюс — квест</title>
+<style>
+  :root{
+    --bg:#f3ead6;          /* тёплый пергамент */
+    --card:#fffdf7;
+    --ink:#3a2c1a;         /* цвет текста */
+    --accent:#2e7d4f;      /* зелёный */
+    --accent-dark:#23613d;
+    --shadow:rgba(0,0,0,.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex; justify-content:center;
+    /* безопасные отступы под «чёлку» iPad */
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #app{
+    width:100%; max-width:760px;
+    display:flex; flex-direction:column;
+    min-height:100%;
+    padding:24px 22px 32px;
+  }
+  .picture{
+    font-size:104px; line-height:1;
+    text-align:center;
+    margin:8px 0 18px;
+    user-select:none;
+  }
+  .picture img{
+    max-width:100%; max-height:260px;
+    border-radius:18px; box-shadow:0 6px 18px var(--shadow);
+  }
+  .picture svg{
+    display:block; width:100%; max-width:440px; height:auto;
+    margin:0 auto; border-radius:18px; box-shadow:0 6px 18px var(--shadow);
+  }
+  .text{
+    background:var(--card);
+    border-radius:20px;
+    padding:24px 24px;
+    font-size:25px; line-height:1.5;
+    box-shadow:0 4px 14px var(--shadow);
+    white-space:pre-wrap;     /* сохраняем абзацы из текста */
+    margin-bottom:24px;
+  }
+  .choices{display:flex; flex-direction:column; gap:16px; margin-top:auto;}
+  button.choice{
+    font:inherit; font-size:23px;
+    color:#fff; background:var(--accent);
+    border:none; border-radius:16px;
+    padding:20px 22px;
+    text-align:left; cursor:pointer;
+    box-shadow:0 4px 0 var(--accent-dark);
+    transition:transform .05s ease;
+  }
+  button.choice:active{transform:translateY(3px); box-shadow:0 1px 0 var(--accent-dark);}
+  .ending-label{
+    text-align:center; font-size:20px; color:var(--accent-dark);
+    margin-bottom:16px; font-weight:600;
+  }
+  button.restart{
+    font:inherit; font-size:22px;
+    color:var(--accent-dark); background:transparent;
+    border:2px solid var(--accent);
+    border-radius:16px; padding:18px 22px; cursor:pointer;
+  }
+  button.restart:active{background:rgba(46,125,79,.08);}
+  .error{color:#a33; font-size:18px; padding:20px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ====== ГАЛЕРЕЯ РИСУНКОВ ======
+     Встроенные SVG-иллюстрации. В сценарии вызываются строкой  img: svg:имя
+     (имя = значение атрибута data-art). Контейнер скрыт, движок клонирует нужный рисунок. -->
+<div id="art" hidden aria-hidden="true">
+
+<svg data-art="start" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#bfe2f2"/>
+<rect x="0" y="140" width="310" height="60" fill="#a9d27e"/>
+<circle cx="268" cy="40" r="18" fill="#f6d24b"/>
+<rect x="48" y="118" width="10" height="34" fill="#6b4420"/>
+<circle cx="53" cy="110" r="22" fill="#5fa342"/>
+<rect x="120" y="92" width="80" height="68" fill="#9a6a3a" stroke="#6b4420" stroke-width="2"/>
+<polygon points="110,92 160,56 210,92" fill="#7a4f2a"/>
+<ellipse cx="160" cy="50" rx="11" ry="6" fill="#3a2a1a"/>
+<path d="M171,49 Q182,44 186,52 Q176,53 171,52 Z" fill="#3a2a1a"/>
+<rect x="150" y="122" width="20" height="38" fill="#5a3a1f"/>
+<rect x="128" y="102" width="16" height="16" fill="#cfe8f5" stroke="#6b4420" stroke-width="1.5"/>
+<rect x="176" y="102" width="16" height="16" fill="#cfe8f5" stroke="#6b4420" stroke-width="1.5"/>
+<path d="M226,176 L231,152 L236,176Z" fill="#4f8f3a"/>
+<path d="M236,178 L242,150 L248,178Z" fill="#5aa043"/>
+<path d="M248,176 L253,154 L258,176Z" fill="#4f8f3a"/>
+<path d="M258,178 L264,151 L270,178Z" fill="#5aa043"/>
+</svg>
+
+<svg data-art="rubit" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#bfe2f2"/>
+<rect x="0" y="148" width="310" height="52" fill="#a9d27e"/>
+<g fill="#4f9a3f"><rect x="28" y="74" width="4" height="76" fill="#3f7a34"/><path d="M30,76 L12,92 L28,88 Z"/><path d="M30,86 L48,102 L32,98 Z"/><path d="M30,98 L10,114 L28,110 Z"/><path d="M30,110 L50,124 L32,120 Z"/></g>
+<g fill="#5aa84a"><rect x="60" y="84" width="4" height="66" fill="#3f7a34"/><path d="M62,86 L46,100 L60,98 Z"/><path d="M62,96 L80,110 L64,108 Z"/><path d="M62,110 L44,124 L60,120 Z"/></g>
+<g fill="#4f9a3f"><rect x="252" y="74" width="4" height="76" fill="#3f7a34"/><path d="M254,76 L236,92 L252,88 Z"/><path d="M254,86 L272,102 L256,98 Z"/><path d="M254,98 L234,114 L252,110 Z"/><path d="M254,110 L274,124 L256,120 Z"/></g>
+<g fill="#5aa84a"><rect x="284" y="86" width="4" height="64" fill="#3f7a34"/><path d="M286,88 L270,102 L284,100 Z"/><path d="M286,100 L302,114 L288,112 Z"/></g>
+<rect x="144" y="139" width="8" height="9" fill="#234a2c"/>
+<rect x="156" y="139" width="8" height="9" fill="#234a2c"/>
+<rect x="142" y="108" width="26" height="33" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="136" y="110" width="7" height="22" rx="3" fill="#3a7d4a"/>
+<rect x="166" y="96" width="7" height="20" rx="3" fill="#3a7d4a"/>
+<circle cx="155" cy="98" r="10" fill="#e6bd8b"/>
+<rect x="145" y="80" width="20" height="9" rx="2" fill="#27582f"/>
+<circle cx="151" cy="99" r="1.6" fill="#1a1408"/>
+<circle cx="159" cy="99" r="1.6" fill="#1a1408"/>
+<path d="M147,93 L153,96 M163,93 L157,96" stroke="#5a3a1f" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="171" y="68" width="5" height="32" fill="#7a5230"/>
+<polygon points="169,66 187,62 187,80 169,76" fill="#9aa0a6" stroke="#5a6066" stroke-width="1.5"/>
+</svg>
+
+<svg data-art="sovet" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#2f2a18"/>
+<rect x="40" y="150" width="230" height="10" rx="3" fill="#5a3f22"/>
+<polygon points="118,58 126,32 140,62" fill="#8f7d56"/>
+<polygon points="192,58 184,32 170,62" fill="#8f7d56"/>
+<ellipse cx="155" cy="112" rx="55" ry="68" fill="#8f7d56"/>
+<ellipse cx="155" cy="122" rx="38" ry="50" fill="#b7a677"/>
+<circle cx="132" cy="96" r="22" fill="#f5c518"/>
+<circle cx="178" cy="96" r="22" fill="#f5c518"/>
+<circle cx="132" cy="96" r="10" fill="#1a1408"/>
+<circle cx="178" cy="96" r="10" fill="#1a1408"/>
+<polygon points="155,108 148,124 162,124" fill="#e0992f"/>
+<path d="M138,150 l-6,8 m6,-8 l0,8 m0,-8 l6,8" stroke="#e0992f" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M172,150 l-6,8 m6,-8 l0,8 m0,-8 l6,8" stroke="#e0992f" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>
+
+<svg data-art="ozhivlenie" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#28304d"/>
+<rect x="0" y="150" width="310" height="50" fill="#3a2f22"/>
+<rect x="205" y="28" width="80" height="72" fill="#161b30" stroke="#5a4a3a" stroke-width="3"/>
+<circle cx="252" cy="54" r="15" fill="#f3ecc0"/>
+<circle cx="248" cy="50" r="13" fill="#161b30"/>
+<circle cx="220" cy="44" r="2" fill="#f3ecc0"/>
+<circle cx="232" cy="82" r="2" fill="#f3ecc0"/>
+<circle cx="272" cy="88" r="2" fill="#f3ecc0"/>
+<rect x="8" y="120" width="8" height="48" fill="#6b4420"/>
+<rect x="10" y="152" width="100" height="16" rx="4" fill="#b54f4f"/>
+<rect x="14" y="142" width="32" height="14" rx="4" fill="#efe3c0"/>
+<ellipse cx="135" cy="124" rx="11" ry="24" fill="#6b4a2b"/>
+<ellipse cx="196" cy="124" rx="11" ry="24" fill="#6b4a2b"/>
+<ellipse cx="166" cy="132" rx="32" ry="42" fill="#6b4a2b"/>
+<circle cx="166" cy="86" r="26" fill="#6b4a2b"/>
+<circle cx="149" cy="67" r="9" fill="#6b4a2b"/>
+<circle cx="183" cy="67" r="9" fill="#6b4a2b"/>
+<ellipse cx="166" cy="93" rx="14" ry="10" fill="#caa46a"/>
+<ellipse cx="166" cy="86" rx="5" ry="3" fill="#2a1d10"/>
+<circle cx="157" cy="80" r="3" fill="#2a1d10"/>
+<circle cx="175" cy="80" r="3" fill="#2a1d10"/>
+<ellipse cx="150" cy="172" rx="11" ry="9" fill="#5a3d22"/>
+<ellipse cx="182" cy="172" rx="11" ry="9" fill="#5a3d22"/>
+</svg>
+
+<svg data-art="popugay" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#e8d9b5"/>
+<rect x="0" y="160" width="310" height="40" fill="#d3bd8e"/>
+<rect x="190" y="24" width="96" height="96" fill="#bfe2f2" stroke="#8a5a2b" stroke-width="5"/>
+<rect x="236" y="24" width="4" height="96" fill="#8a5a2b"/>
+<rect x="190" y="70" width="96" height="4" fill="#8a5a2b"/>
+<circle cx="215" cy="55" r="8" fill="#eef3e0"/>
+<circle cx="226" cy="57" r="10" fill="#eef3e0"/>
+<polygon points="130,98 108,92 112,104" fill="#3a7fd3"/>
+<polygon points="130,100 106,108 116,113" fill="#4f9a3f"/>
+<polygon points="130,96 110,84 118,92" fill="#d33f3f"/>
+<polygon points="140,88 150,60 158,86" fill="#3aa03a"/>
+<ellipse cx="150" cy="95" rx="20" ry="14" fill="#d33f3f"/>
+<ellipse cx="150" cy="100" rx="12" ry="9" fill="#e8a33f"/>
+<circle cx="168" cy="86" r="12" fill="#2f7fd3"/>
+<circle cx="172" cy="84" r="3" fill="#fff"/>
+<circle cx="172" cy="84" r="1.6" fill="#1a1408"/>
+<polygon points="179,84 191,89 179,94" fill="#f0a83a"/>
+<circle cx="120" cy="122" r="6" fill="#d8d0bc"/>
+<circle cx="131" cy="129" r="5" fill="#cfc6b0"/>
+<circle cx="111" cy="128" r="4" fill="#d8d0bc"/>
+</svg>
+
+<svg data-art="roga" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#ecdcb6"/>
+<rect x="0" y="160" width="310" height="40" fill="#d3bd8e"/>
+<rect x="30" y="150" width="42" height="8" rx="2" fill="#8a5a2b"/>
+<rect x="34" y="132" width="5" height="18" fill="#6b4420"/>
+<rect x="62" y="132" width="5" height="18" fill="#6b4420"/>
+<ellipse cx="92" cy="40" rx="7" ry="3" fill="#f2ecd8"/>
+<ellipse cx="148" cy="30" rx="7" ry="3" fill="#f2ecd8"/>
+<ellipse cx="170" cy="66" rx="6" ry="3" fill="#f2ecd8"/>
+<g stroke="#7a5230" fill="none" stroke-linecap="round">
+<path d="M104,152 L116,120 L130,108" stroke-width="6"/>
+<path d="M116,120 L102,112 M122,116 L114,100 M122,116 L134,104 M130,108 L141,116" stroke-width="5"/>
+<path d="M112,150 L126,124 L140,114" stroke-width="5" opacity="0.7"/>
+</g>
+<path d="M150,116 Q160,112 170,118 M156,128 Q166,124 176,130" stroke="#b0a487" stroke-width="2" fill="none"/>
+<rect x="200" y="151" width="8" height="9" fill="#234a2c"/>
+<rect x="214" y="151" width="8" height="9" fill="#234a2c"/>
+<rect x="198" y="122" width="26" height="30" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="190" y="104" width="7" height="20" rx="3" fill="#3a7d4a"/>
+<rect x="224" y="104" width="7" height="20" rx="3" fill="#3a7d4a"/>
+<circle cx="211" cy="112" r="10" fill="#e6bd8b"/>
+<rect x="201" y="95" width="20" height="9" rx="2" fill="#27582f"/>
+<circle cx="207" cy="111" r="2" fill="#1a1408"/>
+<circle cx="215" cy="111" r="2" fill="#1a1408"/>
+<ellipse cx="211" cy="117" rx="3" ry="3.5" fill="#7a2a1f"/>
+</svg>
+
+<svg data-art="kloun" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#ecdcb6"/>
+<rect x="0" y="160" width="310" height="40" fill="#d8c192"/>
+<rect x="106" y="118" width="26" height="10" rx="4" fill="#cf9a55"/>
+<rect x="180" y="118" width="26" height="10" rx="4" fill="#cf9a55"/>
+<circle cx="104" cy="123" r="9" fill="#b97f3c"/>
+<circle cx="208" cy="123" r="9" fill="#b97f3c"/>
+<rect x="132" y="112" width="48" height="58" rx="8" fill="#cf9a55" stroke="#a06a2a" stroke-width="2"/>
+<circle cx="156" cy="128" r="4" fill="#c0452f"/>
+<circle cx="156" cy="143" r="4" fill="#c0452f"/>
+<circle cx="156" cy="158" r="4" fill="#c0452f"/>
+<rect x="140" y="168" width="12" height="20" rx="3" fill="#b97f3c"/>
+<rect x="160" y="168" width="12" height="20" rx="3" fill="#b97f3c"/>
+<circle cx="156" cy="84" r="28" fill="#ddb072" stroke="#a06a2a" stroke-width="2"/>
+<polygon points="130,70 156,38 182,70" fill="#c0452f"/>
+<circle cx="156" cy="36" r="6" fill="#f3e3c0"/>
+<path d="M139,77 L152,83" stroke="#5a3a1f" stroke-width="3" stroke-linecap="round"/>
+<path d="M173,77 L160,83" stroke="#5a3a1f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="147" cy="86" r="3.5" fill="#1a1408"/>
+<circle cx="165" cy="86" r="3.5" fill="#1a1408"/>
+<circle cx="156" cy="93" r="5" fill="#c0452f"/>
+<path d="M142,100 Q156,110 170,100 L166,106 L162,100 L158,107 L154,100 L150,106 Z" fill="#7a1f12"/>
+</svg>
+
+<svg data-art="plany" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#f3c98a"/>
+<circle cx="250" cy="48" r="20" fill="#f6e0a0"/>
+<rect x="0" y="150" width="310" height="50" fill="#7a8a5a"/>
+<rect x="20" y="150" width="120" height="8" fill="#6b4420"/>
+<rect x="20" y="158" width="120" height="6" fill="#5a3a1f"/>
+<ellipse cx="210" cy="70" rx="70" ry="38" fill="#fff9ec"/>
+<circle cx="96" cy="92" r="4" fill="#fff9ec"/>
+<circle cx="110" cy="82" r="6" fill="#fff9ec"/>
+<rect x="185" y="78" width="46" height="8" fill="#f5c518"/>
+<polygon points="185,80 192,62 200,74 208,58 216,74 224,62 231,80" fill="#f5c518" stroke="#d4a017" stroke-width="1.5"/>
+<rect x="194" y="88" width="7" height="12" fill="#8a6a3a"/><rect x="194" y="84" width="7" height="5" fill="#5a3d22"/>
+<rect x="216" y="88" width="7" height="12" fill="#8a6a3a"/><rect x="216" y="84" width="7" height="5" fill="#5a3d22"/>
+<rect x="60" y="141" width="8" height="9" fill="#234a2c"/>
+<rect x="72" y="141" width="8" height="9" fill="#234a2c"/>
+<rect x="58" y="112" width="26" height="30" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="52" y="114" width="7" height="20" rx="3" fill="#3a7d4a"/>
+<rect x="84" y="114" width="7" height="20" rx="3" fill="#3a7d4a"/>
+<circle cx="71" cy="102" r="10" fill="#e6bd8b"/>
+<rect x="61" y="85" width="20" height="9" rx="2" fill="#27582f"/>
+<circle cx="68" cy="101" r="1.6" fill="#1a1408"/>
+<circle cx="75" cy="101" r="1.6" fill="#1a1408"/>
+</svg>
+
+<svg data-art="bystro" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#cfe3ef"/>
+<rect x="0" y="150" width="310" height="50" fill="#c2ad7a"/>
+<rect x="22" y="112" width="8" height="38" fill="#a07a44"/>
+<rect x="44" y="116" width="8" height="34" fill="#a07a44" transform="rotate(12 48 133)"/>
+<rect x="66" y="118" width="8" height="22" fill="#a07a44"/>
+<rect x="20" y="122" width="62" height="6" fill="#8a6636" transform="rotate(-5 51 125)"/>
+<rect x="120" y="140" width="90" height="7" rx="2" fill="#c89a5b" stroke="#9a6a32" stroke-width="1.5"/>
+<rect x="126" y="147" width="8" height="14" fill="#8a5a2b"/>
+<rect x="196" y="147" width="8" height="14" fill="#8a5a2b"/>
+<g><rect x="120" y="108" width="24" height="42" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="122" y="88" width="20" height="18" fill="#6b4a2b"/><circle cx="128" cy="96" r="2" fill="#1a1408"/><circle cx="136" cy="96" r="2" fill="#1a1408"/></g>
+<g><rect x="186" y="108" width="24" height="42" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="188" y="88" width="20" height="18" fill="#6b4a2b"/><circle cx="194" cy="96" r="2" fill="#1a1408"/><circle cx="202" cy="96" r="2" fill="#1a1408"/></g>
+<rect x="146" y="124" width="38" height="6" fill="#c8ccd0" stroke="#8a9098" stroke-width="1"/>
+<path d="M146,130 l4,4 l4,-4 l4,4 l4,-4 l4,4 l4,-4 l4,4 l4,-4 l4,4" stroke="#8a9098" stroke-width="1.4" fill="none"/>
+<g fill="#d8b97a"><path d="M96,176 l5,-7 l5,7 z"/><path d="M108,178 l5,-6 l5,6 z"/><path d="M150,176 l5,-7 l5,7 z"/><path d="M236,178 l5,-6 l5,6 z"/></g>
+<rect x="266" y="141" width="7" height="9" fill="#234a2c"/>
+<rect x="277" y="141" width="7" height="9" fill="#234a2c"/>
+<rect x="263" y="116" width="24" height="28" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="257" y="118" width="6" height="16" rx="3" fill="#3a7d4a"/>
+<rect x="287" y="118" width="6" height="16" rx="3" fill="#3a7d4a"/>
+<circle cx="275" cy="107" r="9" fill="#e6bd8b"/>
+<rect x="266" y="91" width="18" height="8" rx="2" fill="#27582f"/>
+<path d="M271,103 L276,105 M283,103 L278,105" stroke="#5a3a1f" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
+
+<svg data-art="armiya" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#d8c79a"/>
+<rect x="0" y="150" width="310" height="50" fill="#b39b67"/>
+<g><rect x="40" y="96" width="24" height="58" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="42" y="72" width="20" height="22" fill="#6b4a2b"/><rect x="62" y="78" width="6" height="58" rx="3" fill="#7a5230"/><circle cx="48" cy="82" r="2" fill="#1a1408"/><circle cx="56" cy="82" r="2" fill="#1a1408"/></g>
+<g><rect x="78" y="96" width="24" height="58" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="80" y="72" width="20" height="22" fill="#6b4a2b"/><rect x="100" y="78" width="6" height="58" rx="3" fill="#7a5230"/><circle cx="86" cy="82" r="2" fill="#1a1408"/><circle cx="94" cy="82" r="2" fill="#1a1408"/></g>
+<g><rect x="210" y="96" width="24" height="58" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="212" y="72" width="20" height="22" fill="#6b4a2b"/><rect x="232" y="78" width="6" height="58" rx="3" fill="#7a5230"/><circle cx="218" cy="82" r="2" fill="#1a1408"/><circle cx="226" cy="82" r="2" fill="#1a1408"/></g>
+<g><rect x="138" y="84" width="34" height="74" rx="4" fill="#b5552e" stroke="#7a3318" stroke-width="2"/><circle cx="148" cy="104" r="3" fill="#f5c518"/><circle cx="162" cy="104" r="3" fill="#4f8f3a"/><circle cx="148" cy="120" r="3" fill="#3a7fb5"/><circle cx="162" cy="120" r="3" fill="#f5c518"/><circle cx="155" cy="136" r="3" fill="#efe3c0"/><rect x="140" y="56" width="30" height="26" rx="3" fill="#7a4322"/><polygon points="140,56 148,46 155,56 162,46 170,56" fill="#f5c518"/><circle cx="148" cy="68" r="3" fill="#1a1408"/><circle cx="162" cy="68" r="3" fill="#1a1408"/><rect x="170" y="60" width="7" height="80" rx="3" fill="#5a3a1f"/><circle cx="173" cy="58" r="8" fill="#7a3318"/></g>
+</svg>
+
+<svg data-art="konec_tihiy" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#2c3550"/>
+<circle cx="248" cy="44" r="16" fill="#f3ecc0"/>
+<circle cx="60" cy="40" r="2" fill="#f3ecc0"/><circle cx="120" cy="30" r="2" fill="#f3ecc0"/><circle cx="180" cy="46" r="2" fill="#f3ecc0"/><circle cx="285" cy="70" r="2" fill="#f3ecc0"/>
+<rect x="0" y="156" width="310" height="44" fill="#243018"/>
+<rect x="232" y="96" width="14" height="60" fill="#5a3d22"/>
+<circle cx="239" cy="84" r="34" fill="#2f5a32"/>
+<circle cx="225" cy="78" r="4" fill="#c0452f"/>
+<circle cx="252" cy="92" r="4" fill="#c0452f"/>
+<circle cx="246" cy="70" r="4" fill="#c0452f"/>
+<ellipse cx="178" cy="162" rx="20" ry="6" fill="#1a2410"/>
+<rect x="166" y="148" width="9" height="14" rx="2" fill="#b0b6ba" stroke="#7a8086" stroke-width="1"/>
+<rect x="180" y="150" width="9" height="12" rx="2" fill="#b0b6ba" stroke="#7a8086" stroke-width="1"/>
+<rect x="110" y="147" width="8" height="9" fill="#234a2c"/>
+<rect x="122" y="147" width="8" height="9" fill="#234a2c"/>
+<rect x="108" y="120" width="26" height="30" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="132" y="126" width="20" height="6" rx="3" fill="#3a7d4a"/>
+<circle cx="121" cy="110" r="10" fill="#e6bd8b"/>
+<rect x="111" y="93" width="20" height="9" rx="2" fill="#27582f"/>
+<rect x="150" y="126" width="5" height="30" fill="#7a5230" transform="rotate(12 152 140)"/>
+<polygon points="150,154 164,158 160,170 148,166" fill="#9aa0a6" transform="rotate(12 156 162)"/>
+</svg>
+
+<svg data-art="konec_dobryy" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#bfe2f2"/>
+<circle cx="270" cy="38" r="20" fill="#f6d24b"/>
+<rect x="0" y="150" width="310" height="50" fill="#a9d27e"/>
+<rect x="196" y="116" width="42" height="42" fill="none" stroke="#b07a3a" stroke-width="5"/>
+<rect x="190" y="112" width="54" height="6" fill="#b07a3a"/>
+<rect x="178" y="116" width="8" height="34" rx="2" fill="#c89a5b"/>
+<rect x="140" y="141" width="8" height="9" fill="#234a2c"/>
+<rect x="152" y="141" width="8" height="9" fill="#234a2c"/>
+<rect x="138" y="112" width="26" height="30" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="162" y="118" width="18" height="6" rx="3" fill="#3a7d4a"/>
+<circle cx="151" cy="102" r="10" fill="#e6bd8b"/>
+<rect x="141" y="85" width="20" height="9" rx="2" fill="#27582f"/>
+<circle cx="148" cy="101" r="1.6" fill="#1a1408"/><circle cx="155" cy="101" r="1.6" fill="#1a1408"/>
+<path d="M147,106 Q151,110 155,106" stroke="#5a3a1f" stroke-width="1.5" fill="none"/>
+<g><rect x="34" y="160" width="3" height="8" fill="#3a5a8a"/><rect x="40" y="160" width="3" height="8" fill="#3a5a8a"/><rect x="32" y="140" width="13" height="22" rx="3" fill="#4f7fc0"/><circle cx="38" cy="134" r="6" fill="#e6bd8b"/><polygon points="31,131 38,116 45,131" fill="#2f5fa0"/><circle cx="38" cy="116" r="2" fill="#f5c518"/><path d="M35,135 Q38,138 41,135" stroke="#5a3a1f" stroke-width="1.2" fill="none"/></g>
+<g><rect x="78" y="160" width="3" height="8" fill="#3a5a8a"/><rect x="84" y="160" width="3" height="8" fill="#3a5a8a"/><rect x="76" y="142" width="13" height="20" rx="3" fill="#4f7fc0"/><circle cx="82" cy="136" r="6" fill="#e6bd8b"/><polygon points="75,133 82,118 89,133" fill="#2f5fa0"/><circle cx="82" cy="118" r="2" fill="#f5c518"/><path d="M79,137 Q82,140 85,137" stroke="#5a3a1f" stroke-width="1.2" fill="none"/></g>
+<g><rect x="260" y="160" width="3" height="8" fill="#3a5a8a"/><rect x="266" y="160" width="3" height="8" fill="#3a5a8a"/><rect x="258" y="142" width="13" height="20" rx="3" fill="#4f7fc0"/><circle cx="264" cy="136" r="6" fill="#e6bd8b"/><polygon points="257,133 264,118 271,133" fill="#2f5fa0"/><circle cx="264" cy="118" r="2" fill="#f5c518"/><path d="M261,137 Q264,140 267,137" stroke="#5a3a1f" stroke-width="1.2" fill="none"/></g>
+</svg>
+
+<svg data-art="konec_golubaya" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#cfe3f2"/>
+<rect x="0" y="152" width="310" height="48" fill="#9bb5cf"/>
+<g><rect x="35" y="116" width="40" height="36" rx="6" fill="#6f9fd6"/><polygon points="29,116 55,80 81,116" fill="#4f7fb8"/><circle cx="55" cy="76" r="5" fill="#cfeaff"/><rect x="48" y="132" width="14" height="20" rx="6" fill="#34568a"/></g>
+<g><rect x="235" y="116" width="40" height="36" rx="6" fill="#6f9fd6"/><polygon points="229,116 255,80 281,116" fill="#4f7fb8"/><circle cx="255" cy="76" r="5" fill="#cfeaff"/><rect x="248" y="132" width="14" height="20" rx="6" fill="#34568a"/></g>
+<g><rect x="108" y="112" width="18" height="40" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="110" y="94" width="14" height="16" fill="#6b4a2b"/><rect x="124" y="100" width="5" height="48" rx="2" fill="#7a5230"/></g>
+<g><rect x="190" y="112" width="18" height="40" rx="3" fill="#b9824a" stroke="#8a5a2b" stroke-width="2"/><rect x="192" y="94" width="14" height="16" fill="#6b4a2b"/><rect x="206" y="100" width="5" height="48" rx="2" fill="#7a5230"/></g>
+<ellipse cx="90" cy="150" rx="12" ry="6" fill="#3a5a8a"/><circle cx="84" cy="142" r="5" fill="#e6bd8b"/>
+<ellipse cx="222" cy="150" rx="12" ry="6" fill="#3a5a8a"/><circle cx="216" cy="142" r="5" fill="#e6bd8b"/>
+<rect x="146" y="150" width="9" height="10" fill="#234a2c"/>
+<rect x="159" y="150" width="9" height="10" fill="#234a2c"/>
+<rect x="143" y="116" width="28" height="34" rx="4" fill="#3a7d4a" stroke="#27582f" stroke-width="2"/>
+<rect x="140" y="126" width="34" height="7" rx="3" fill="#3a7d4a"/>
+<circle cx="157" cy="104" r="11" fill="#e6bd8b"/>
+<rect x="146" y="86" width="22" height="9" rx="2" fill="#27582f"/>
+<circle cx="153" cy="103" r="1.8" fill="#1a1408"/><circle cx="161" cy="103" r="1.8" fill="#1a1408"/>
+<path d="M152,108 L162,108" stroke="#5a3a1f" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
+
+<svg data-art="konec_pohod" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="310" height="200" rx="12" fill="#bcd9ec"/>
+<rect x="0" y="120" width="310" height="80" fill="#c2b083"/>
+<polygon points="138,120 176,120 250,200 60,200" fill="#b09a6a"/>
+<path d="M157,128 L155,150 M153,160 L150,182" stroke="#d8c79a" stroke-width="3" fill="none" stroke-dasharray="6 7"/>
+<rect x="132" y="116" width="48" height="4" fill="#1f6b3f"/>
+<rect x="136" y="96" width="8" height="22" fill="#2f9a5a"/>
+<rect x="150" y="88" width="10" height="30" fill="#36b06a"/>
+<rect x="166" y="98" width="8" height="20" fill="#2f9a5a"/>
+<polygon points="136,96 140,88 144,96" fill="#36b06a"/>
+<polygon points="150,88 155,78 160,88" fill="#41c47a"/>
+<polygon points="166,98 170,90 174,98" fill="#36b06a"/>
+<circle cx="150" cy="80" r="1.6" fill="#e8fbef"/><circle cx="168" cy="92" r="1.4" fill="#e8fbef"/><circle cx="140" cy="90" r="1.4" fill="#e8fbef"/>
+<g><rect x="44" y="150" width="22" height="34" rx="3" fill="#a8743e" stroke="#7a5230" stroke-width="2"/><rect x="46" y="132" width="18" height="18" fill="#5e4126"/><rect x="64" y="138" width="5" height="40" rx="2" fill="#6e4a2a"/></g>
+<g><rect x="92" y="154" width="20" height="30" rx="3" fill="#b07c44" stroke="#8a5a2b" stroke-width="2"/><rect x="94" y="138" width="16" height="16" fill="#6b4a2b"/><rect x="110" y="142" width="5" height="36" rx="2" fill="#7a5230"/></g>
+<g><rect x="196" y="156" width="18" height="28" rx="3" fill="#b07c44" stroke="#8a5a2b" stroke-width="2"/><rect x="198" y="142" width="14" height="14" fill="#6b4a2b"/><rect x="212" y="146" width="4" height="32" rx="2" fill="#7a5230"/></g>
+<g><rect x="236" y="150" width="22" height="34" rx="3" fill="#a8743e" stroke="#7a5230" stroke-width="2"/><rect x="238" y="132" width="18" height="18" fill="#5e4126"/><rect x="256" y="138" width="5" height="40" rx="2" fill="#6e4a2a"/></g>
+</svg>
+
+</div>
+
+<!-- ====== СЮЖЕТ ИГРЫ ======
+     Это и есть текстовый файл сценария. Правь прямо здесь.
+     Формат:
+       :: имя_эпизода          — начало эпизода (имя латиницей). Первый всегда start.
+       img: 🌲                 — необязательная картинка: эмодзи ИЛИ имя файла (kartinka.jpg)
+       обычные строки          — текст эпизода (пустая строка = новый абзац)
+       - Текст кнопки -> куда   — вариант выбора, ведёт на эпизод "куда"
+       *** текст               — концовка (кнопок нет, только «Начать заново»)
+============================== -->
+<script type="text/plain" id="story-source">
+:: start
+img: svg:start
+Ты — Урфин Джюс, угрюмый столяр из Голубой страны, где живут робкие
+человечки Жевуны. Ты не любишь соседей, живёшь один на краю леса, и
+единственный твой собеседник — старый мудрый филин Гуамоко.
+
+Однажды ночью разразилась страшная буря. А наутро ты вышел в огород —
+и ахнул: на грядке с салатом за одну ночь выросли невиданные ярко-зелёные
+растения с колючими листьями. Семена занёс ураган.
+
+- Вырвать сорняки с корнем и выбросить -> rubit
+- Сначала спросить совета у филина Гуамоко -> sovet
+
+:: rubit
+img: svg:rubit
+Ты схватил топор и весь день рубил колючие стебли. А наутро их стало вдвое
+больше! Они полезли отовсюду: из щелей забора, из подошв сапог, даже из
+рукоятки топора. Куда ни плюнь — везде зелёный росток.
+
+Совсем отчаявшись, ты идёшь к филину.
+
+- Спросить совета у Гуамоко -> sovet
+
+:: sovet
+img: svg:sovet
+Филин прищурил жёлтые глаза и проскрипел: «Попробуй высушить их на солнышке,
+на железном листе. Сквозь железо корням не пробиться».
+
+Ты так и сделал. Жаркое солнце Волшебной страны превратило зелёную кашу в
+лёгкий бурый порошок. Целую неделю ты сушил растения, пока не извёл их все.
+
+- Ссыпать порошок во фляги и спрятать -> spat
+- Случайно рассыпать немного на медвежью шкуру у порога -> ozhivlenie
+
+:: spat
+Усталый, ты понёс последнее ведро в чулан — и, споткнувшись на пороге,
+просыпал щепотку порошка на старую медвежью шкуру, что лежала вместо коврика.
+Сам ты этого даже не заметил и рухнул спать.
+
+- Проснуться среди ночи -> ozhivlenie
+
+:: ozhivlenie
+img: svg:ozhivlenie
+Среди ночи кто-то теребит тебя за руку. Ты открыл глаза — и обомлел: у кровати
+стоит МЕДВЕДЬ! «Хозяин! Пора вставать!» — басит он. Это ожила медвежья шкура!
+
+Так вот он какой, чудесный порошок — он оживляет всё, к чему прикоснётся.
+Теперь надо проверить, велика ли его сила. На что испытать порошок?
+
+- Посыпать чучело попугая -> popugay
+- Посыпать большие оленьи рога на стене -> roga
+
+:: popugay
+img: svg:popugay
+Ты сыпнул порошок на чучело попугая. Порошок зашипел, задымился и впитался
+в перья. Попугай встрепенулся, расправил крылья — и с резким криком вылетел
+в открытое окно! Сила у порошка и вправду чудесная.
+
+- Оживить старого деревянного клоуна -> kloun
+
+:: roga
+img: svg:roga
+Ты щедро посыпал порошком оленьи рога на стене. Дымок, шипение — и вдруг рога
+с треском выдрались из стены и бросились на тебя! Ты с воплем носился по дому,
+а рога скакали следом. Еле выгнал их за калитку.
+
+«Силён порошок! — подумал ты, потирая бока. — Но оживлять что попало опасно».
+
+- Оживить старого деревянного клоуна -> kloun
+
+:: kloun
+img: svg:kloun
+Ты посыпал порошком деревянного клоуна со свирепой рожей — того, что никто не
+купил. Клоун ожил, тут же цапнул тебя зубами за палец и юркнул за сундук! Ты
+рассмеялся и дал ему имя — Эот Линг.
+
+Вечером, сидя на крыльце, ты задумался о будущем. У тебя в руках великая сила.
+Как ею распорядиться?
+
+- Создать армию деревянных солдат и захватить власть -> plany
+- Оживлять игрушки и помогать Жевунам в работе -> konec_dobryy
+- Спрятать порошок и жить тихо, как раньше -> konec_tihiy
+
+:: plany
+img: svg:plany
+«Почему Жевунами правит старик Прем Кокус, а не я? — рассуждаешь ты. — Я искуснее
+и умнее! Вот наделаю свирепых деревянных солдат — и пусть тогда Жевуны попробуют
+не признать меня своим повелителем!»
+
+Ты вспомнил, как ловко владел оружием Солдат Дин Гиор в Изумрудном городе, и
+решил выучить своих будущих солдат тем же приёмам. Дело за малым — построить армию.
+
+- Самому вырезать каждого солдата -> medlenno
+- Оживить двух первых солдат и сделать их подмастерьями -> bystro
+
+:: medlenno
+Ты решил всё делать сам. Но работа идёт ужасно медленно: на одного солдата
+уходят дни, а тебе не терпится в поход. Так и состаришься над верстаком!
+
+Нет, нужен способ побыстрее.
+
+- Оживить помощников, чтобы трудились за тебя -> bystro
+
+:: bystro
+img: svg:bystro
+Ты оживил двух первых солдат и сделал их подмастерьями. Учить деревянных
+оболтусов столярному делу нелегко: однажды они распилили весь забор, ворота
+и чуть не отпилили ноги друг другу! За тупость ты прозвал их дуболомами.
+
+Но дело пошло. Дуболомы трудятся день и ночь без устали и вытёсывают новых
+солдат. Скоро у тебя будет целое войско.
+
+- Назначить командиров и генерала -> armiya
+
+:: armiya
+img: svg:armiya
+Из красного дерева ты вырезал пятерых грозных капралов, а из драгоценного
+палисандра — блестящего генерала Лан Пирота. Медведь Топотун держит войско в
+строгости, филин Гуамоко больше не насмешничает и зовёт тебя повелителем.
+
+И вот армия готова: генерал, пять капралов и полсотни дуболомов с дубинками.
+Их не пробить ни стрелой, ни копьём. Пора решать, куда вести войско.
+
+- Сначала подчинить только Голубую страну Жевунов -> konec_golubaya
+- Сразу идти войной на богатый Изумрудный город -> konec_pohod
+
+:: konec_tihiy
+img: svg:konec_tihiy
+*** Ты испугался собственного волшебства, закопал фляги с порошком под яблоней
+и снова стал обычным ворчливым столяром. Жизнь потекла тихо и скучно — но
+спокойно. Возможно, иногда это и есть самый мудрый выбор. Тихая концовка.
+
+:: konec_dobryy
+img: svg:konec_dobryy
+*** Ты стал оживлять игрушки и инструменты, чтобы помогать Жевунам в работе.
+Поначалу робкие человечки тебя боялись, но вскоре оценили. Угрюмый Урфин Джюс
+впервые в жизни почувствовал, что значит быть нужным и любимым. Добрая концовка.
+
+:: konec_golubaya
+img: svg:konec_golubaya
+*** Деревянное войско вошло в города Жевунов, и робкие человечки покорились
+новому повелителю. Урфин Джюс добился власти, о которой мечтал... но впереди
+его ждёт встреча с настоящими героями Волшебной страны. Так и было в книге!
+Концовка по книге — продолжение в следующих главах.
+
+:: konec_pohod
+img: svg:konec_pohod
+*** Дуболомы двинулись на Изумрудный город. Но захватить чужой город и стать
+любимым правителем — совсем не одно и то же. Скоро ворона Кагги-Карр позовёт
+на помощь Элли и её друзей, и они придумают, как остановить Урфина.
+Грозная концовка — настоящие приключения впереди!
+</script>
+
+<script>
+"use strict";
+
+/* ===== Парсер сценария ===== */
+/* Превращает текст формата в объект: { id: {img, text, choices:[{label,target}], ending} } */
+function parseStory(src){
+  const nodes = {};
+  let firstId = null;
+  let cur = null;
+
+  const lines = src.replace(/\r\n/g, "\n").split("\n");
+
+  for (let raw of lines){
+    const line = raw.trim();
+
+    // начало нового эпизода
+    let m = line.match(/^::\s*(\S+)\s*$/);
+    if (m){
+      cur = { id:m[1], img:null, text:[], choices:[], ending:false };
+      nodes[cur.id] = cur;
+      if (!firstId) firstId = cur.id;
+      continue;
+    }
+    if (!cur) continue; // строки до первого ::  игнорируем (комментарий формата)
+
+    if (line === ""){            // пустая строка — разделитель абзацев
+      if (cur.text.length) cur.text.push("");
+      continue;
+    }
+
+    // картинка
+    m = line.match(/^img:\s*(.+)$/);
+    if (m){ cur.img = m[1].trim(); continue; }
+
+    // вариант выбора:  - текст -> target
+    m = line.match(/^-\s*(.+?)\s*->\s*(\S+)\s*$/);
+    if (m){ cur.choices.push({ label:m[1], target:m[2] }); continue; }
+
+    // концовка:  *** текст
+    m = line.match(/^\*\*\*\s*(.*)$/);
+    if (m){ cur.ending = true; if (m[1]) cur.text.push(m[1]); continue; }
+
+    // обычная строка текста
+    cur.text.push(line);
+  }
+
+  return { nodes, firstId };
+}
+
+/* ===== Движок / отрисовка ===== */
+const app = document.getElementById("app");
+let story = null;
+let startId = "start";
+
+function isImageFile(v){ return /\.(png|jpe?g|gif|webp|svg)$/i.test(v); }
+
+function render(id){
+  const node = story[id];
+  app.innerHTML = "";
+
+  if (!node){
+    const e = document.createElement("div");
+    e.className = "error";
+    e.textContent = "Ой! Не найден эпизод «" + id + "». Проверь сценарий.";
+    app.appendChild(e);
+    return;
+  }
+
+  // картинка: встроенный рисунок (svg:имя), файл (kartinka.jpg) или эмодзи
+  if (node.img){
+    const pic = document.createElement("div");
+    pic.className = "picture";
+    if (node.img.indexOf("svg:") === 0){
+      const tpl = document.querySelector('#art [data-art="' + node.img.slice(4) + '"]');
+      if (tpl){ pic.appendChild(tpl.cloneNode(true)); }
+      else { pic.textContent = "🖼"; }
+    } else if (isImageFile(node.img)){
+      const img = document.createElement("img");
+      img.src = node.img;
+      img.alt = "";
+      pic.appendChild(img);
+    } else {
+      pic.textContent = node.img; // эмодзи
+    }
+    app.appendChild(pic);
+  }
+
+  // текст: строки внутри абзаца склеиваем в одну (перенос по ширине экрана),
+  // пустая строка в сценарии = новый абзац
+  const txt = document.createElement("div");
+  txt.className = "text";
+  const paragraphs = node.text.join("\n").split(/\n\s*\n/)
+    .map(p => p.replace(/\n/g, " ").trim())
+    .filter(p => p.length);
+  txt.textContent = paragraphs.join("\n\n");
+  app.appendChild(txt);
+
+  // концовка или варианты
+  if (node.ending || node.choices.length === 0){
+    const label = document.createElement("div");
+    label.className = "ending-label";
+    label.textContent = "Конец истории";
+    app.appendChild(label);
+
+    const wrap = document.createElement("div");
+    wrap.className = "choices";
+    const restart = document.createElement("button");
+    restart.className = "restart";
+    restart.textContent = "Начать заново";
+    restart.onclick = () => render(startId);
+    wrap.appendChild(restart);
+    app.appendChild(wrap);
+  } else {
+    const wrap = document.createElement("div");
+    wrap.className = "choices";
+    for (const ch of node.choices){
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.textContent = ch.label;
+      b.onclick = () => render(ch.target);
+      wrap.appendChild(b);
+    }
+    app.appendChild(wrap);
+  }
+
+  window.scrollTo(0, 0);
+}
+
+/* ===== Запуск ===== */
+const parsed = parseStory(document.getElementById("story-source").textContent);
+story = parsed.nodes;
+startId = parsed.firstId || "start";
+render(startId);
+</script>
+</body>
+</html>
